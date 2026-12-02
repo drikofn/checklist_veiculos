@@ -23,7 +23,13 @@
         select, input, textarea { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; font-size: 15px; }
         .btn-whatsapp { width: 100%; padding: 15px; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 16px; margin-top: 10px; }
         .btn-inicio { background: var(--success); }
-        .btn-finish { background: var(--finish); }
+        .btn-finish { background: var(--finish); animation: pulsar 1.6s ease-in-out infinite; }
+        @keyframes pulsar { 0%, 100% { box-shadow: 0 0 0 0 rgba(155, 89, 182, 0.6); } 50% { box-shadow: 0 0 0 10px rgba(155, 89, 182, 0); } }
+        @media (prefers-reduced-motion: reduce) { .btn-finish { animation: none; } }
+        .fim-titulo, .fim-dica { display: none; }
+        .fim-destaque { border: 3px solid var(--finish); background: #f6ecfb; border-radius: 14px; padding: 14px; margin-top: 15px; }
+        .fim-destaque .fim-titulo { display: block; color: var(--finish); font-weight: 800; font-size: 1.1rem; text-align: center; text-transform: uppercase; }
+        .fim-destaque .fim-dica { display: block; text-align: center; font-size: 0.85rem; color: #6c3483; margin: 4px 0 14px; }
         .status-calc { font-size: 11px; font-weight: bold; margin-top: 4px; display: block; }
         .hidden { display: none; }
         .admin-actions { margin-bottom: 20px; display: flex; gap: 5px; }
@@ -94,9 +100,13 @@
                     <label>Condutor</label>
                     <select id="condutor1" required onchange="salvarSomenteNome()"></select>
                 </div>
-                
+
                 <div class="form-group"><label>KM Início</label><input type="text" id="km_inicio" required oninput="calcularTudo()"></div>
-                <div class="form-group"><label>KM Final</label><input type="text" id="km_final" disabled oninput="calcularTudo()"></div>
+                <div class="form-group" id="grpKmFinal">
+                    <div class="fim-titulo">🏁 Finalizar trajeto</div>
+                    <div class="fim-dica">Informe o KM final e toque no botão roxo para encerrar e enviar.</div>
+                    <label>KM Final</label><input type="text" id="km_final" disabled oninput="calcularTudo()">
+                </div>
                 <div class="form-group full-width">
                     <label>Validade Selo</label>
                     <input type="date" id="val_selo" required onchange="calcularTudo()">
@@ -126,13 +136,13 @@
 <script>
     const SENHA_MESTRA = "1234";
     const frota = {
-        
+
         "TJUR 07": { placa: "RWR3C75", oleo: "15W40", cor: "Verde", trocado: "30000", prox:"35000", selo: "2026-11-30", tipoTroca: "km" },
         "TJUR 08": { placa: "QVE5H48", oleo: "5W30", cor: "Azul", trocado: "172018", prox:"182018", selo: "2026-12-31", tipoTroca: "km" },
         "TJUR 09": { placa: "RXC6J04", oleo: "15W40", cor: "Verde", trocado: "35884", prox:"45884", selo: "2026-11-30", tipoTroca: "km" },
         "TJUR 13": { placa: "QVD4I38", oleo: "15W40", cor: "Verde", trocado: "174696", prox:"184696", selo: "2026-11-30", tipoTroca: "km" },
         "TJUR 14": { placa: "QVJ5J56", oleo: "15W40", cor: "Azul", trocado: "123025", prox:"133025", selo: "2026-12-31", tipoTroca: "km" }
-        
+
        // "TJUR 04": { placa: "QFA1I50", oleo: "15W40", cor: "Verde", trocado: "89710", prox:"", selo: "2026-09-30", tipoTroca: "km" },
        // "TJUR 04": { placa: "QFA1I50", oleo: "15W40", cor: "Verde", trocado: "166374", prox:"172000", selo: "30/09/2026", tipoTroca: "data" },
        // "TJUR 07": { placa: "RWR3C75", oleo: "15W40", cor: "Vermelho", trocado: "166374", prox:"172000", selo: "30/09/2026", tipoTroca: "data" },
@@ -163,125 +173,85 @@
     function calcularTudo() {
         const hoje = new Date(); hoje.setHours(0,0,0,0);
         const proxOleoField = document.getElementById('prox_oleo');
-         //const proxOleoField = document.getElementById('trocado');
         const displayOleo = document.getElementById('calc_oleo');
 
         const kmFinalVal = limparKM(document.getElementById('km_final').value);
-        //const kmReferencia = kmFinalVal > 0 ? kmFinalVal : limparKM(document.getElementById('km_inicio').value);
-                const kmInicio = limparKM(document.getElementById('km_inicio').value);
+        const kmInicio = limparKM(document.getElementById('km_inicio').value);
         const kmTroca = limparKM(document.getElementById('trocado_com').value);
-        
+
         const kmReferencia = kmFinalVal > 0
             ? kmFinalVal
-            : (kmInicio > 0 ? kmInicio : kmTroca); 
+            : (kmInicio > 0 ? kmInicio : kmTroca);
 
-
-        
         if (proxOleoField.value) {
 
-    if (proxOleoField.type === 'month') {
+            if (proxOleoField.type === 'month') {
 
-        const [ano, mes] = proxOleoField.value.split('-');
-        const dUltimoDia = new Date(ano, mes, 0);
+                const [ano, mes] = proxOleoField.value.split('-');
+                const dUltimoDia = new Date(ano, mes, 0);
 
-        const diff = Math.ceil(
-            (dUltimoDia - hoje) / (1000 * 60 * 60 * 24)
-        );
-
-        if (diff <= 0) {
-
-            displayOleo.innerText =
-                `🔴 Vencido há ${Math.abs(diff)} dias`;
-
-            displayOleo.style.color = "red";
-
-        }
-        else if (diff <= 120) {
-
-            displayOleo.innerText =
-                `⚠️ Vence em ${diff} dias`;
-
-            displayOleo.style.color = "orange";
-
-        }
-        else {
-
-            displayOleo.innerText =
-                `✅ Faltam ${diff} dias`;
-
-            displayOleo.style.color = "green";
-
-        }
-
-    } else if (kmReferencia > 0) {
-
-        const saldo =
-            Math.round(limparKM(proxOleoField.value) - kmReferencia);
-
-        if (saldo <= 0) {
-
-            displayOleo.innerText =
-                `🔴 Troca vencida há ${formatarKMLimpo(Math.abs(saldo))} KM`;
-
-            displayOleo.style.color = "red";
-
-        }
-        else if (saldo <= 120) {
-
-            displayOleo.innerText =
-                `⚠️ Trocar em ${formatarKMLimpo(saldo)} KM`;
-
-            displayOleo.style.color = "orange";
-
-        }
-        else {
-
-            displayOleo.innerText =
-                `✅ Restam ${formatarKMLimpo(saldo)} KM`;
-
-            displayOleo.style.color = "green";
-         }
-    }
-}
-    
-        //const valSelo = document.getElementById('calc_selo').value;
-        //const valSelo = document.getElementById('val_selo').value;
-        //if (valSelo) {
-            //const dSelo = new Date(valSelo + "T00:00:00");
-            //const diffSelo = Math.ceil((dSelo - hoje) / (1000 * 60 * 60 * 24));
-           // document.getElementById('calc_selo').innerText = diffSelo < 0 ? `VENCIDO!` : `Vence em ${diffSelo} dias`;
-            //document.getElementById('calc_selo').style.color = diffSelo < 0 ? "red" : "green";
-            //document.getElementById('calc_selo').innerText = diffSelo < 0 ? `VENCIDO!` : `Vence em ${diffSelo} dias`;
-           // document.getElementById('calc_selo').style.color = diffSelo < 0 ? "red" : "green";
-
-                    const valSelo = document.getElementById('val_selo').value;
-            
-            if (valSelo) {
-            
-                const dSelo = new Date(valSelo + "T00:00:00");
-               const diffSelo = Math.ceil(
-                    (dSelo - hoje) / (1000 * 60 * 60 * 24)
+                const diff = Math.ceil(
+                    (dUltimoDia - hoje) / (1000 * 60 * 60 * 24)
                 );
-                            
-                const calcSelo = document.getElementById('calc_selo');
-            
-                if (diffSelo <= 0) {
-                    calcSelo.innerText = '🔴 VENCIDO!';
-                    calcSelo.style.color = 'red';
+
+                if (diff <= 0) {
+                    displayOleo.innerText = `🔴 Vencido há ${Math.abs(diff)} dias`;
+                    displayOleo.style.color = "red";
                 }
-                else if (diffSelo <= 10) {
-                    calcSelo.innerText = `⚠️ Vence em ${diffSelo} dias`;
-                    calcSelo.style.color = 'orange';
+                else if (diff <= 120) {
+                    displayOleo.innerText = `⚠️ Vence em ${diff} dias`;
+                    displayOleo.style.color = "orange";
                 }
                 else {
-                    calcSelo.innerText = `✅ Vence em ${diffSelo} dias`;
-                    calcSelo.style.color = 'green';
+                    displayOleo.innerText = `✅ Faltam ${diff} dias`;
+                    displayOleo.style.color = "green";
+                }
+
+            } else if (kmReferencia > 0) {
+
+                const saldo = Math.round(limparKM(proxOleoField.value) - kmReferencia);
+
+                if (saldo <= 0) {
+                    displayOleo.innerText = `🔴 Troca vencida há ${formatarKMLimpo(Math.abs(saldo))} KM`;
+                    displayOleo.style.color = "red";
+                }
+                else if (saldo <= 120) {
+                    displayOleo.innerText = `⚠️ Trocar em ${formatarKMLimpo(saldo)} KM`;
+                    displayOleo.style.color = "orange";
+                }
+                else {
+                    displayOleo.innerText = `✅ Restam ${formatarKMLimpo(saldo)} KM`;
+                    displayOleo.style.color = "green";
                 }
             }
+        }
+
+        const valSelo = document.getElementById('val_selo').value;
+
+        if (valSelo) {
+
+            const dSelo = new Date(valSelo + "T00:00:00");
+            const diffSelo = Math.ceil(
+                (dSelo - hoje) / (1000 * 60 * 60 * 24)
+            );
+
+            const calcSelo = document.getElementById('calc_selo');
+
+            if (diffSelo <= 0) {
+                calcSelo.innerText = '🔴 VENCIDO!';
+                calcSelo.style.color = 'red';
+            }
+            else if (diffSelo <= 10) {
+                calcSelo.innerText = `⚠️ Vence em ${diffSelo} dias`;
+                calcSelo.style.color = 'orange';
+            }
+            else {
+                calcSelo.innerText = `✅ Vence em ${diffSelo} dias`;
+                calcSelo.style.color = 'green';
+            }
+        }
     }
 
-
-        
     function atualizarDadosVeiculo() {
         if (localStorage.getItem('viagemAtiva')) return;
         const tag = document.getElementById('selectTag').value;
@@ -296,12 +266,8 @@
 
             const trocadoInput = document.getElementById('trocado_com');
             const proxInput = document.getElementById('prox_oleo');
-            
-           //const trocadoInput = document.getElementById('trocado');
-            //const proxInput = document.getElementById('prox');
-           // const trocadoInput = document.getElementById('trocado_com');
-           // const proxInput = document.getElementById('prox_oleo');
-                       if (v.tipoTroca === "data") {
+
+            if (v.tipoTroca === "data") {
                 trocadoInput.type = "month";
                 proxInput.type = "month";
                 document.getElementById('labelTrocadoCom').innerText = "Trocado em";
@@ -312,113 +278,99 @@
                 document.getElementById('labelTrocadoCom').innerText = "Trocado com (KM)";
                 document.getElementById('labelProxOleo').innerText = "Próx. Troca (KM)";
             }
-            
+
             document.getElementById('km_inicio').value = "";
             document.getElementById('calc_oleo').innerText = "";
-            
+
             calcularTudo();
         }
     }
 
     function montarTextoWhatsapp(status, kmFValue = null) {
         const d = (id) => document.getElementById(id).value;
-        //const sep = "--------------------------------\n";
         const sep = "───────────────";
-        //const sep = "■■■■■■■■■■■■■■■";
-        //const sep = "═══════════════";
-        //const sep = "•••••••••••••••";
-        //const sep = "···············";
-        //const sep = "===============";
 
         const kmI = formatarKMLimpo(d('km_inicio'));
         const kmF = kmFValue ? formatarKMLimpo(kmFValue) : "";
 
         const isData = document.getElementById('prox_oleo').type === 'month';
         const trocadoVisual = isData ? d('trocado_com').split('-').reverse().join('/') : formatarKMLimpo(d('trocado_com'));
-        //const trocadoVisual = isData ? d('trocado_com').split('-').reverse().join('/') : formatarKMLimpo(d('trocado'));
         const proxOleoVisual = isData ? d('prox_oleo').split('-').reverse().join('/') : formatarKMLimpo(d('prox_oleo'));
 
         let statusOleoTexto = "";
-if (!isData) {
-    const kmInicio = limparKM(d('km_inicio'));
-    const kmTroca = limparKM(d('trocado_com'));
-    const kmReferencia = kmFValue
-        ? limparKM(kmFValue)
-        : (kmInicio > 0 ? kmInicio : kmTroca);
-    const saldoOleo =
-        Math.round(limparKM(d('prox_oleo')) - kmReferencia);
-    if (saldoOleo < 0) {
-        statusOleoTexto =
-            `🔴 Troca vencida há ${formatarKMLimpo(Math.abs(saldoOleo))} KM`;
-    } else if (saldoOleo <= 1000) {
-        statusOleoTexto =
-            `⚠️ Troca em ${formatarKMLimpo(saldoOleo)} KM`;
-    } else {
-        statusOleoTexto =
-            `✅ Restam ${formatarKMLimpo(saldoOleo)} KM`;
-    }
-} else {
-    statusOleoTexto = document.getElementById('calc_oleo').innerText;
-}
+        if (!isData) {
+            const kmInicio = limparKM(d('km_inicio'));
+            const kmTroca = limparKM(d('trocado_com'));
+            const kmReferencia = kmFValue
+                ? limparKM(kmFValue)
+                : (kmInicio > 0 ? kmInicio : kmTroca);
+            const saldoOleo = Math.round(limparKM(d('prox_oleo')) - kmReferencia);
+            if (saldoOleo < 0) {
+                statusOleoTexto = `🔴 Troca vencida há ${formatarKMLimpo(Math.abs(saldoOleo))} KM`;
+            } else if (saldoOleo <= 1000) {
+                statusOleoTexto = `⚠️ Troca em ${formatarKMLimpo(saldoOleo)} KM`;
+            } else {
+                statusOleoTexto = `✅ Restam ${formatarKMLimpo(saldoOleo)} KM`;
+            }
+        } else {
+            statusOleoTexto = document.getElementById('calc_oleo').innerText;
+        }
 
-let t = `📋 *CHECKLIST DE VEÍCULO*\n\n` +
-        `${status === 'INI' ? '🚀 *Início de Trajeto*' : '🏁 *Fim de Trajeto*'} - ${d('selectTag')}\n`;
+        let t = `📋 *CHECKLIST DE VEÍCULO*\n\n` +
+                `${status === 'INI' ? '🚀 *Início de Trajeto*' : '🏁 *Fim de Trajeto*'} - ${d('selectTag')}\n`;
 
-//t += `${sep}\n`;
-t += `${d('data_dia')} | ${d('hora_dia')}\n`;
+        t += `${d('data_dia')} | ${d('hora_dia')}\n`;
 
-t += `${sep}\n`;
+        t += `${sep}\n`;
 
-t += `🚘 *VEÍCULO*\n`;
-t += `*Placa:* ${d('placa')}\n`;
+        t += `🚘 *VEÍCULO*\n`;
+        t += `*Placa:* ${d('placa')}\n`;
 
-t += `${sep}\n`;
+        t += `${sep}\n`;
 
-t += `👨‍✈️ *CONDUTOR*\n`;
-t += `*Nome:* ${d('condutor1')}\n`;
+        t += `👨‍✈️ *CONDUTOR*\n`;
+        t += `*Nome:* ${d('condutor1')}\n`;
 
-t += `${sep}\n`;
+        t += `${sep}\n`;
 
-t += `🛣️ *QUILOMETRAGEM*\n`;
-t += `*KM Início:* ${kmI} km\n`;
+        t += `🛣️ *QUILOMETRAGEM*\n`;
+        t += `*KM Início:* ${kmI} km\n`;
 
-if (status === 'FIM') {
-    const perc =
-        (limparKM(kmFValue) - limparKM(d('km_inicio')))
-        .toFixed(0);
+        if (status === 'FIM') {
+            const perc = (limparKM(kmFValue) - limparKM(d('km_inicio'))).toFixed(0);
 
-    t += `*KM Final:* ${kmF} km\n`;
-    t += `*KM Percorrido:* ${formatarKMLimpo(perc)} km\n`;
-}
+            t += `*KM Final:* ${kmF} km\n`;
+            t += `*KM Percorrido:* ${formatarKMLimpo(perc)} km\n`;
+        }
 
-t += `${sep}\n`;
+        t += `${sep}\n`;
 
-t += `🛢️ *ÓLEO*\n`;
-t += `*Tipo:* ${d('tipo_oleo')}\n`;
-t += `*${isData ? 'Trocado em' : 'Trocado com (KM)'}:* ${trocadoVisual}${isData ? '' : ' km'}\n`;
-t += `*${isData ? 'Próx. Troca' : 'Próx. Troca (KM)'}:* ${proxOleoVisual}${isData ? '' : ' km'}\n`;
-t += `*Status:* ${statusOleoTexto}\n`;
+        t += `🛢️ *ÓLEO*\n`;
+        t += `*Tipo:* ${d('tipo_oleo')}\n`;
+        t += `*${isData ? 'Trocado em' : 'Trocado com (KM)'}:* ${trocadoVisual}${isData ? '' : ' km'}\n`;
+        t += `*${isData ? 'Próx. Troca' : 'Próx. Troca (KM)'}:* ${proxOleoVisual}${isData ? '' : ' km'}\n`;
+        t += `*Status:* ${statusOleoTexto}\n`;
 
-t += `${sep}\n`;
+        t += `${sep}\n`;
 
-t += `🔖 *SELO*\n`;
-const cores = {
-  VERDE: '🟢',
-  AMARELO: '🟡',
-  AZUL: '🔵',
-  VERMELHO: '🔴'
-};
+        t += `🔖 *SELO*\n`;
+        const cores = {
+            VERDE: '🟢',
+            AMARELO: '🟡',
+            AZUL: '🔵',
+            VERMELHO: '🔴'
+        };
 
-const cor = d('cor_selo').toUpperCase();
+        const cor = d('cor_selo').toUpperCase();
 
-t += `*Cor:* ${cores[cor] || '⚪'}\n`;
-t += `*Validade:* ${d('val_selo').split('-').reverse().join('/')}\n`;
-t += `*Status:* ${document.getElementById('calc_selo').innerText}\n`;
+        t += `*Cor:* ${cores[cor] || '⚪'}\n`;
+        t += `*Validade:* ${d('val_selo').split('-').reverse().join('/')}\n`;
+        t += `*Status:* ${document.getElementById('calc_selo').innerText}\n`;
 
-t += `${sep}\n`;
+        t += `${sep}\n`;
 
-t += `📝 *OBSERVAÇÕES*\n`;
-t += `${d('obs') || 'Sem observações'}`;
+        t += `📝 *OBSERVAÇÕES*\n`;
+        t += `${d('obs') || 'Sem observações'}`;
 
         return t;
     }
@@ -437,6 +389,12 @@ t += `${d('obs') || 'Sem observações'}`;
             document.getElementById('statusMensagem').innerHTML = `<div class="status-badge status-aberto">EM TRAJETO: ${viagem.selectTag}</div>`;
             document.getElementById('botoesAcao').innerHTML = `<button type="button" class="btn-whatsapp btn-finish" onclick="enviarFim()">FINALIZAR E ENVIAR FOTO</button>`;
             calcularTudo();
+
+            // Destaque da área de finalizar: caixa roxa logo acima do botão
+            const grp = document.getElementById('grpKmFinal');
+            grp.classList.add('fim-destaque');
+            document.getElementById('botoesAcao').before(grp);
+            setTimeout(() => grp.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
         }
     }
 
@@ -465,7 +423,7 @@ t += `${d('obs') || 'Sem observações'}`;
         atualizarDataHoraAtual();
 
         window.open("https://wa.me/?text=" + encodeURIComponent(montarTextoWhatsapp('FIM', kmFValue)), '_blank');
-        
+
         localStorage.removeItem('viagemAtiva');
         location.reload();
     }
