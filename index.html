@@ -20,7 +20,7 @@
         .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
         .full-width { grid-column: span 2; }
         label { display: block; font-weight: bold; margin-bottom: 4px; color: var(--primary); font-size: 13px; }
-        select, input, textarea { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; font-size: 15px; }
+        select, input, textarea { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; font-size: 15px; font-family: inherit; }
         .btn-whatsapp { width: 100%; padding: 15px; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 16px; margin-top: 10px; }
         .btn-inicio { background: var(--success); }
         .btn-finish { background: var(--finish); animation: pulsar 1.6s ease-in-out infinite; }
@@ -99,6 +99,12 @@
                 <div class="form-group full-width">
                     <label>Condutor</label>
                     <select id="condutor1" required onchange="salvarSomenteNome()"></select>
+                </div>
+
+                <!-- NOVO: campo Atividade -->
+                <div class="form-group full-width">
+                    <label>Atividade</label>
+                    <textarea id="atividade" rows="2" required placeholder="Descreva a atividade que será realizada"></textarea>
                 </div>
 
                 <div class="form-group"><label>KM Início</label><input type="text" id="km_inicio" required oninput="calcularTudo()"></div>
@@ -339,6 +345,12 @@
 
         t += `👨‍✈️ *CONDUTOR*\n`;
         t += `*Nome:* ${d('condutor1')}\n`;
+
+        t += `${sep}\n`;
+
+        // NOVO: atividade
+        t += `🛠️ *ATIVIDADE*\n`;
+        t += `${d('atividade')}\n`;
 
         t += `${sep}\n`;
 
